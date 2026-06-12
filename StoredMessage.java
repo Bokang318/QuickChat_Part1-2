@@ -8,77 +8,104 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 
+
+
+
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.io.FileReader;
-import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.List;
-/**
- *
- * @author Bokang
- */
+
 public class StoredMessage {
-    private static final String FILE_PATH = "messages.json";
-    
-    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-    
-    public boolean saveMessages(Message[] messages, int messageCount)
-    {
-      List<Message> toSave = new ArrayList<>();
-      for(int i = 0; i < messageCount; i++)
-      {
-          if(messages[i] != null)
-          {
-              toSave.add(messages[i]);
-          }
-      }
-      
-      try(FileWriter writer = new FileWriter(FILE_PATH))
-      {
-          gson.toJson(toSave,writer);
-          System.out.println("[StoredMessage]"+ toSave.size()+
-                  " message(s) saved to " + FILE_PATH+ ".");
-          return true;
-      }
-      catch (IOException e) {
-            System.out.println("[StoredMessage] Error could not save file: "
-            + e.getMessage());
-            return false;
+
+    private static final String FILE_NAME =
+            "storedMessages.json";
+
+    public static void saveMessages(
+            String[] storedMessages,
+            String[] messageIDs,
+            String[] messageHashes,
+            String[] recipients,
+            String[] senders,
+            int storedCount) {
+
+        Gson gson = new Gson();
+
+        MessageData data = new MessageData();
+
+        data.storedMessages = storedMessages;
+        data.messageIDs = messageIDs;
+        data.messageHashes = messageHashes;
+        data.recipients = recipients;
+        data.senders = senders;
+        data.storedCount = storedCount;
+
+        try {
+
+            FileWriter writer =
+                    new FileWriter(FILE_NAME);
+
+            gson.toJson(data, writer);
+
+            writer.flush();
+            writer.close();
+
+        } catch (IOException e) {
+
+            System.out.println(
+                    "Error saving stored messages.");
         }
     }
-    
-    
-    public List<Message> loadedMessages()
-    {
-        try(FileReader reader = new FileReader(FILE_PATH))
-      {
-          Type listType = new TypeToken<List<Message>>() {}.getType();
-          List<Message> loaded = gson.fromJson(reader, listType);
-          
-          if(loaded == null)
-          {
-              System.out.println("[StoredMessage] messages.json is empty , starting fresh.");
-              return new ArrayList<>();
-          }
-          System.out.println("[StoredMessages]" + loaded.size()+
-                      " message(s) loaded from "+ FILE_PATH+ ".");
-              return loaded;
-      }
-      catch (IOException e) {
-            System.out.println("[StoredMessage] No existing "+FILE_PATH
-            +"found starting fresh.");
-            return new ArrayList<>();
+
+    public static MessageData loadMessages() {
+
+        Gson gson = new Gson();
+
+        try {
+
+            FileReader reader =
+                    new FileReader(FILE_NAME);
+
+            MessageData data =
+                    gson.fromJson(
+                            reader,
+                            MessageData.class);
+
+            reader.close();
+
+            if (data != null) {
+                return data;
+            }
+
+        } catch (IOException e) {
+
+            System.out.println(
+                    "No stored messages file found.");
         }
+
+        return new MessageData();
     }
-    
-    public int getTotalStoredCount()
-    {
-        return loadedMessages().size();
-    }
-    
-    public String getFilePath()
-    {
-        return FILE_PATH;
+
+    // ==========================
+    // DATA CLASS
+    // ==========================
+
+    public static class MessageData {
+
+        public String[] storedMessages =
+                new String[100];
+
+        public String[] messageIDs =
+                new String[100];
+
+        public String[] messageHashes =
+                new String[100];
+
+        public String[] recipients =
+                new String[100];
+
+        public String[] senders =
+                new String[100];
+
+        public int storedCount = 0;
     }
 }
